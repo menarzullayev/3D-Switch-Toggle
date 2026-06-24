@@ -1,0 +1,460 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@600&display=swap');
+
+// ── CSS Custom Properties ─────────────────────────────────────────────────────
+:root {
+    // Off state (red default)
+    --off-mid:   #c84645;
+    --off-deep:  #b74042;
+    --off-light: #df4646;
+    // On state (green default)
+    --on-mid:    #68cd44;
+    --on-deep:   #4db72d;
+    --on-light:  #75e644;
+    // Layout
+    --switch-scale: 1;
+    --switch-cols:  1;
+    // Dark theme (default)
+    --bg:          #1a1a1a;
+    --ctrl-bg:     rgba(0, 0, 0, 0.65);
+    --ctrl-text:   rgba(255, 255, 255, 0.65);
+    --ctrl-border: rgba(255, 255, 255, 0.14);
+    --ctrl-hover:  rgba(255, 255, 255, 0.11);
+    --ctrl-active: rgba(255, 255, 255, 0.18);
+    --ctrl-strong: #fff;
+    --status-shadow: 0 0 1em rgba(0,0,0,0.8);
+}
+
+body.light {
+    --bg:          #e9ebff;
+    --ctrl-bg:     rgba(255, 255, 255, 0.82);
+    --ctrl-text:   rgba(0, 0, 0, 0.6);
+    --ctrl-border: rgba(0, 0, 0, 0.15);
+    --ctrl-hover:  rgba(0, 0, 0, 0.07);
+    --ctrl-active: rgba(0, 0, 0, 0.12);
+    --ctrl-strong: #111;
+    --status-shadow: 0 0 1em rgba(255,255,255,0.5);
+}
+
+// ── Reset ─────────────────────────────────────────────────────────────────────
+*, *::before, *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    font-size: 10px;
+    @media (max-width: 600px) { font-size: 6px; }
+}
+
+// ── Body ──────────────────────────────────────────────────────────────────────
+body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    background: var(--bg);
+    font-family: 'Poppins', system-ui, sans-serif;
+    overflow: hidden;
+    transform-style: preserve-3d;
+    perspective: 1000px;
+    transition: background 0.4s;
+    padding-bottom: 6rem; // controls bar clearance
+}
+
+// ── Scene ─────────────────────────────────────────────────────────────────────
+.scene-wrapper {
+    transform: scale(var(--switch-scale));
+    transform-origin: center center;
+    transition: transform 0.3s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.scene {
+    transform: skewY(-15deg);
+    transform-style: preserve-3d;
+    perspective: 1000px;
+}
+
+.switches-container {
+    display: grid;
+    grid-template-columns: repeat(var(--switch-cols), auto);
+    gap: 4rem 5rem;
+    justify-items: center;
+}
+
+// ── Switch card ───────────────────────────────────────────────────────────────
+.switch-card {
+    position: relative;
+    padding-bottom: 9em;
+}
+
+// ── Switch ────────────────────────────────────────────────────────────────────
+.switch {
+    --width: 32em;
+    position: relative;
+    display: flex;
+    width: var(--width);
+    height: 16em;
+
+    &__checkbox {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        appearance: none;
+        -webkit-appearance: none;
+        outline: none;
+        cursor: pointer;
+        z-index: 10;
+    }
+
+    &__common {
+        position: absolute;
+        bottom: 0;
+        width: calc(var(--width) / 2);
+        background: var(--off-mid);
+        pointer-events: none;
+        transition: background 0.4s;
+
+        &::after {
+            content: '';
+            position: absolute;
+            top: -9.95em;
+            left: 0;
+            width: 100%;
+            height: 10em;
+            background: var(--off-light);
+            transform-origin: bottom;
+            transform: skewX(45deg);
+            z-index: -1;
+            transition: background 0.4s;
+        }
+
+        &::before {
+            content: '';
+            position: absolute;
+            top: -9.95em;
+            left: -9.95em;
+            width: 10em;
+            height: 100%;
+            background: var(--off-deep);
+            transform-origin: left;
+            transform: skewY(45deg);
+            z-index: -1;
+            transition: background 0.4s;
+        }
+    }
+
+    // Smooth transitions on faces + body
+    .switch__common,
+    .switch__common::after,
+    .switch__common::before { transition: background 0.4s, height 0s; }
+
+    &__left {
+        z-index: 2;
+        left: 0;
+        animation: sw-decrease 0.8s ease-in-out forwards;
+    }
+
+    &__right {
+        right: 0;
+        animation: sw-increase 0.8s ease-in-out forwards;
+    }
+
+    // ── Checked state ─────────────────────────────────────────────────────────
+    &__checkbox:checked {
+        ~ .switch__common {
+            background: var(--on-mid);
+            &::after { background: var(--on-light); }
+            &::before { background: var(--on-deep); }
+        }
+        ~ .switch__left  { animation: sw-checked-decrease 0.8s ease-in-out forwards; }
+        ~ .switch__right { animation: sw-checked-increase 0.8s ease-in-out forwards; }
+        ~ .switch__status {
+            .switch__status--off { opacity: 0; transform: translateY(-10px) skewX(25deg); }
+            .switch__status--on  { opacity: 1; transform: translateY(0)     skewX(25deg); }
+        }
+    }
+
+    // ── Status label ──────────────────────────────────────────────────────────
+    &__status {
+        position: absolute;
+        bottom: -6.5em;
+        left: 0;
+        width: 100%;
+        text-align: center;
+        pointer-events: none;
+        z-index: 5;
+
+        span {
+            position: absolute;
+            left: 0;
+            width: 100%;
+            font-size: 5em;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .04em;
+            transition: opacity 0.4s, transform 0.4s;
+        }
+
+        &--off {
+            opacity: 1;
+            transform: skewX(25deg);
+            color: var(--off-mid);
+            text-shadow: var(--status-shadow);
+        }
+
+        &--on {
+            opacity: 0;
+            transform: translateY(10px) skewX(25deg);
+            color: var(--on-mid);
+            text-shadow: var(--status-shadow);
+        }
+    }
+}
+
+// ── Controls bar ──────────────────────────────────────────────────────────────
+.controls {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    background: var(--ctrl-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid var(--ctrl-border);
+    transition: background 0.4s, border-color 0.4s;
+    cursor: default;
+}
+
+.controls__row {
+    display: flex;
+    align-items: center;
+    gap: 1.2rem;
+    padding: 1rem 2rem;
+    flex-wrap: wrap;
+}
+
+.controls__brand {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.3;
+    margin-right: 0.4rem;
+
+    a {
+        color: var(--ctrl-text);
+        text-decoration: none;
+        font-size: 1rem;
+        opacity: 0.55;
+        transition: opacity 0.2s;
+        &:hover { opacity: 1; }
+    }
+
+    strong {
+        color: var(--ctrl-strong);
+        font-size: 1.4rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+    }
+}
+
+.ctrl-group {
+    display: flex;
+    gap: 0.4rem;
+    align-items: center;
+
+    &--right {
+        margin-left: auto;
+        gap: 0.8rem;
+    }
+}
+
+.btn {
+    padding: 0.5rem 1.2rem;
+    border: 1px solid var(--ctrl-border);
+    background: transparent;
+    color: var(--ctrl-text);
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 1.2rem;
+    font-family: inherit;
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+
+    &:hover {
+        background: var(--ctrl-hover);
+        color: var(--ctrl-strong);
+    }
+
+    &--icon {
+        padding: 0.5rem 0.8rem;
+        font-size: 1.3rem;
+        line-height: 1;
+    }
+}
+
+.count-btn--active {
+    background: var(--ctrl-active);
+    color: var(--ctrl-strong);
+}
+
+// ── Theme swatches ────────────────────────────────────────────────────────────
+.theme-swatch {
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    background: linear-gradient(135deg, var(--swatch-off) 50%, var(--swatch-on) 50%);
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.15s;
+    padding: 0;
+
+    &:hover { transform: scale(1.2); }
+    &--active {
+        border-color: var(--ctrl-strong);
+        transform: scale(1.2);
+    }
+}
+
+// ── Size slider ───────────────────────────────────────────────────────────────
+.slider-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    color: var(--ctrl-text);
+    font-size: 1.1rem;
+}
+
+.size-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 8rem;
+    height: 3px;
+    background: var(--ctrl-border);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+
+    &::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--ctrl-strong);
+        cursor: pointer;
+    }
+
+    &::-moz-range-thumb {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--ctrl-strong);
+        border: none;
+        cursor: pointer;
+    }
+}
+
+// ── Help modal ────────────────────────────────────────────────────────────────
+.help-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(6px);
+    animation: fade-in 0.15s ease;
+
+    &.hidden { display: none; }
+
+    &__box {
+        background: #181818;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+        padding: 2.8rem 3.2rem 2.4rem;
+        min-width: 28rem;
+        position: relative;
+
+        h2 {
+            color: #fff;
+            font-size: 1.6rem;
+            font-weight: 600;
+            margin-bottom: 1.8rem;
+            letter-spacing: 0.03em;
+        }
+
+        table { border-collapse: collapse; width: 100%; }
+        tr + tr td { padding-top: 1rem; }
+        td {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 1.3rem;
+            padding-right: 2rem;
+            vertical-align: middle;
+            &:first-child { white-space: nowrap; }
+        }
+    }
+
+    &__close {
+        position: absolute;
+        top: 1.2rem;
+        right: 1.2rem;
+        background: none;
+        border: none;
+        color: rgba(255, 255, 255, 0.4);
+        font-size: 1.6rem;
+        cursor: pointer;
+        line-height: 1;
+        padding: 0.2rem 0.5rem;
+        border-radius: 4px;
+        transition: color 0.15s;
+        &:hover { color: #fff; }
+    }
+}
+
+kbd {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.06);
+    font-size: 1.15rem;
+    font-family: monospace;
+    color: rgba(255, 255, 255, 0.9);
+    margin: 0 0.1rem;
+}
+
+// ── Keyframes ─────────────────────────────────────────────────────────────────
+@keyframes sw-decrease {
+    0%         { height: 3em; }
+    50%, 100%  { height: 16em; }
+    69%        { height: 14em; }
+}
+
+@keyframes sw-increase {
+    0%         { height: 16em; }
+    50%, 100%  { height: 3em; }
+    69%        { height: 5em; }
+}
+
+@keyframes sw-checked-decrease {
+    0%         { height: 16em; }
+    50%, 100%  { height: 3em; }
+    69%        { height: 5em; }
+}
+
+@keyframes sw-checked-increase {
+    0%         { height: 3em; }
+    50%, 100%  { height: 16em; }
+    69%        { height: 14em; }
+}
+
+@keyframes fade-in {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}

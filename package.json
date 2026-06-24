@@ -1,0 +1,9 @@
+{
+    "name": "3d-switch-toggle",
+    "type": "module",
+    "scripts": {
+        "scss":   "npx sass assets/css/style.scss assets/css/style.min.css --style=compressed --no-source-map",
+        "serve":  "npx serve . -p 8062",
+        "deploy": "npx wrangler pages deploy . --project-name=3d-switch-toggle --branch=main"
+    }
+}
